@@ -41,6 +41,9 @@ h2{font:600 12px/1 Inter,sans-serif;color:var(--sub);margin:22px 2px 10px;letter
 .amt input{width:7ch;background:none;border:0;outline:0;text-align:left;font:700 52px/1 'Space Grotesk',sans-serif;letter-spacing:-.02em;caret-color:var(--accent)}
 .hint{text-align:center;font-size:12px;color:var(--muted)}
 .hint.warn{color:var(--yellow)}
+.dup{margin-top:12px;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--yellow) 14%,var(--bg2));border:1px solid color-mix(in srgb,var(--yellow) 45%,transparent);font-size:13px;line-height:1.4}
+.dup b{color:var(--yellow);display:block;margin-bottom:2px}
+.dup div{color:var(--ink)}
 
 /* chips */
 .row{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;scroll-snap-type:x proximity}
@@ -156,6 +159,7 @@ function render(){
     <div class="seg">${TYPES.map(([k,l])=>`<button data-type="${k}" class="${t.type===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="amt"><span>S/</span><input id="amount" inputmode="decimal" value="${esc(t.amount)}" aria-label="Monto"></div>
     <div class="hint ${t.dateFixed?'warn':''}">${t.dateFixed?`Fecha corregida: Gemini leyó ${esc(t.dateRead||'nada')}`:fmtDate(t.date)}</div>
+    ${t.possibleDup?.length?`<div class="dup"><b>⚠️ ¿Ya lo registraste?</b>${t.possibleDup.map(r=>`<div>S/ ${esc(r.amount.toFixed(2))} · ${esc(fmtDate(r.date))} · ${esc(r.description)}${r.place?' · '+esc(r.place):''}</div>`).join('')}</div>`:''}
   </div>
 
   <h2>${t.type==='deposit'?'Entra a':'Sale de'}</h2>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Registrar movimiento</title>
+<script src="https://telegram.org/js/telegram-web-app.js?59"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a1b26;--bg2:#16161e;--card:#1f2335;--card2:#24283b;--line:#2f3549;--muted:#565f89;--sub:#9aa5ce;--ink:#c0caf5;
+  --blue:#7aa2f7;--cyan:#7dcfff;--purple:#bb9af7;--pink:#f7768e;--green:#9ece6a;--yellow:#e0af68;--orange:#ff9e64;
+  --accent:var(--pink);--r:16px;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+body{padding:12px 16px calc(96px + env(safe-area-inset-bottom));overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+h2{font:600 12px/1 Inter,sans-serif;color:var(--sub);margin:22px 2px 10px;letter-spacing:.02em}
+.hidden{display:none!important}
+
+/* top: receipt + meta */
+.top{display:flex;gap:12px;align-items:center}
+.thumb{width:56px;height:56px;border-radius:14px;background:var(--card2) center/cover;border:1px solid var(--line);flex:none;cursor:zoom-in;display:grid;place-items:center;font-size:24px}
+.meta{flex:1}
+.meta b{display:block;font:700 17px/1.2 'Space Grotesk',sans-serif}
+.meta span{color:var(--sub);font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* amount hero */
+.hero{margin-top:14px;border-radius:24px;padding:18px 16px 14px;background:
+  radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%),var(--card);border:1px solid var(--line);transition:background .3s}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg2);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 4px;font-weight:600;font-size:13px;color:var(--sub)}
+.seg button.on{background:var(--card2);color:var(--ink);box-shadow:0 1px 0 #ffffff10 inset}
+.amt{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:16px 0 6px}
+.amt span{font:700 26px 'Space Grotesk',sans-serif;color:var(--accent)}
+.amt input{width:7ch;background:none;border:0;outline:0;text-align:left;font:700 52px/1 'Space Grotesk',sans-serif;letter-spacing:-.02em;caret-color:var(--accent)}
+.hint{text-align:center;font-size:12px;color:var(--muted)}
+.hint.warn{color:var(--yellow)}
+
+/* chips */
+.row{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 13px;font-size:14px;display:flex;align-items:center;gap:8px;min-height:44px;transition:transform .1s,border-color .15s,background .15s}
+.chip:active{transform:scale(.96)}
+.chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));color:#fff}
+.chip i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 11px Inter;color:var(--bg)}
+.chip.sm{min-height:36px;padding:6px 11px;font-size:13px;border-radius:999px}
+
+/* category grid */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cat{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;line-height:1.15;text-align:center;min-height:72px;transition:transform .1s,border-color .15s,background .15s}
+.cat:active{transform:scale(.95)}
+.cat b{font-size:24px;line-height:1}
+.cat.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card));color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.cat.ai::after{content:"sugerida";font-size:9px;color:var(--cyan);margin-top:-2px}
+
+/* inputs */
+.field{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:50px;transition:border-color .15s}
+.field:focus-within{border-color:var(--blue)}
+.field input{flex:1;background:none;border:0;outline:0;font-size:16px;padding:12px 0}
+.field input::placeholder{color:var(--muted)}
+.field small{color:var(--muted);font-size:18px}
+.sugs{margin-top:8px}
+.note{margin-top:8px;font-size:12.5px;color:var(--sub);display:flex;gap:6px;align-items:center}
+.note b{color:var(--ink);font-weight:600}
+input[type=date]{color-scheme:dark}
+
+/* states */
+.center{min-height:80vh;display:grid;place-items:center;text-align:center;padding:24px}
+.center h1{font:700 24px 'Space Grotesk',sans-serif;margin:12px 0 6px}
+.center p{color:var(--sub);margin:0}
+.spin{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pink);animation:s 0.8s linear infinite;margin:auto}
+@keyframes s{to{transform:rotate(360deg)}}
+.done b{font-size:64px;display:block;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.zoom{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:9;padding:20px}
+.zoom img{max-width:100%;max-height:100%;border-radius:12px}
+.fallbtn{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));border:0;border-radius:14px;padding:15px;font-weight:700;background:var(--pink);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div><div class="spin"></div><p style="margin-top:14px">Cargando…</p></div></div></div>
+<div id="zoom" class="zoom hidden"></div>
+
+<script>
+{
+const API = 'https://monoecious-shemeka-noninterrupted.ngrok-free.dev/webhook/miniapp';
+const tg = window.Telegram?.WebApp;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const draftId = new URLSearchParams(location.search).get('d') || '';
+
+const CAT_ICON = {
+  'Alimentación':'🍗','Transporte':'🚕','Servicios y Hogar':'🏠','Salud':'💊','Compras':'🛍️','Entretenimiento':'🎉',
+  'Suscripciones y Software':'💻','Educación':'📚','Comisiones e Impuestos':'🧾','Ingresos':'💰','Transferencias':'🔁','Por clasificar':'❔'
+};
+const ACC_COLOR = ['#7aa2f7','#9ece6a','#e0af68','#bb9af7','#7dcfff','#ff9e64','#f7768e'];
+const TYPES = [['withdrawal','Gasto','#f7768e'],['deposit','Ingreso','#9ece6a'],['transfer','Entre cuentas','#7aa2f7']];
+
+let S = { draft:null, accounts:[], categories:[], sug:{}, cur:0, txs:[], saving:false };
+
+function haptic(kind){ try{ kind==='sel' ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.notificationOccurred(kind) }catch(e){} }
+
+async function call(action, extra={}){
+  const r = await fetch(API, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
+    body: JSON.stringify({ action, draftId, initData: tg?.initData || '', ...extra })
+  });
+  let j = null; try{ j = await r.json() }catch(e){}
+  if(!r.ok || !j || j.ok === false) throw new Error(j?.error || ('Error ' + r.status));
+  return j;
+}
+
+function fail(title, msg){
+  $('#app').innerHTML = `<div class="center"><div><b style="font-size:48px">⚠️</b><h1>${esc(title)}</h1><p>${esc(msg)}</p></div></div>`;
+  try{ tg.MainButton.hide(); tg.SecondaryButton?.hide() }catch(e){}
+}
+
+const tx = () => S.txs[S.cur];
+const typeColor = t => (TYPES.find(x=>x[0]===t)||TYPES[0])[2];
+const fmtDate = iso => { const [y,m,d] = iso.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}) };
+const ymd = d => new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+function accChips(field){
+  const t = tx();
+  return S.accounts.map((a,i)=>`<button class="chip ${String(t[field])===String(a.id)?'on':''}" data-acc="${esc(a.id)}" data-field="${field}">
+    <i style="background:${ACC_COLOR[i%ACC_COLOR.length]}">${esc(initials(a.name))}</i>${esc(a.name)}</button>`).join('');
+}
+
+function render(){
+  const d = S.draft, t = tx();
+  document.documentElement.style.setProperty('--accent', typeColor(t.type));
+  const cats = [...new Set([...S.categories, ...Object.keys(CAT_ICON)])].filter(c => t.type==='deposit' ? true : c!=='Ingresos');
+  const descs = [...new Set([t.aiDescription, ...(S.sug.descByCat?.[t.category]||[]), ...(S.sug.descAll||[])].filter(Boolean))].filter(x=>x!==t.description).slice(0,8);
+  const places = [...new Set([t.person, ...(S.sug.places||[])].filter(Boolean))].filter(x=>x!==t.place).slice(0,8);
+  const today = ymd(new Date()), yest = ymd(new Date(Date.now()-864e5));
+  const dates = [...new Set([today, yest, t.dateRead && /^\d{4}-\d\d-\d\d$/.test(t.dateRead) ? t.dateRead : null].filter(Boolean))];
+  const placeLabel = t.type==='deposit' ? '¿De quién?' : '¿Dónde / a quién?';
+
+  $('#app').innerHTML = `
+  <div class="top">
+    <div class="thumb" id="thumb" style="${d.img?`background-image:url('${d.img}')`:''}">${d.img?'':'📄'}</div>
+    <div class="meta"><b>${esc(t.person || 'Nuevo movimiento')}</b><span>${esc(d.source || 'Comprobante')} · leído por Gemini</span></div>
+  </div>
+  ${S.txs.length>1?`<div class="tabs">${S.txs.map((x,i)=>`<button data-tab="${i}" class="${i===S.cur?'on':''}">${i+1}. S/ ${esc(x.amount||'0')}</button>`).join('')}</div>`:''}
+
+  <div class="hero">
+    <div class="seg">${TYPES.map(([k,l])=>`<button data-type="${k}" class="${t.type===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="amt"><span>S/</span><input id="amount" inputmode="decimal" value="${esc(t.amount)}" aria-label="Monto"></div>
+    <div class="hint ${t.dateFixed?'warn':''}">${t.dateFixed?`Fecha corregida: Gemini leyó ${esc(t.dateRead||'nada')}`:fmtDate(t.date)}</div>
+  </div>
+
+  <h2>${t.type==='deposit'?'Entra a':'Sale de'}</h2>
+  <div class="row">${accChips('sourceId')}</div>
+  ${t.type==='transfer'?`<h2>Hacia</h2><div class="row">${accChips('destId')}</div>`:''}
+
+  ${t.type!=='transfer'?`
+  <h2>Categoría</h2>
+  <div class="grid">${cats.map(c=>`<button class="cat ${t.category===c?'on':''} ${t.aiCategory===c&&t.category!==c?'ai':''}" data-cat="${esc(c)}"><b>${CAT_ICON[c]||'🏷️'}</b>${esc(c)}</button>`).join('')}</div>`:''}
+
+  <h2>Descripción</h2>
+  <label class="field"><small>✏️</small><input id="desc" value="${esc(t.description)}" placeholder="¿Qué fue? Ej. Pollo a la brasa" enterkeyhint="done"></label>
+  ${descs.length?`<div class="row sugs">${descs.map(x=>`<button class="chip sm" data-desc="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+
+  ${t.type!=='transfer'?`
+  <h2>${placeLabel}</h2>
+  <label class="field"><small>📍</small><input id="place" value="${esc(t.place)}" placeholder="Ej. El Abuelo" enterkeyhint="done"></label>
+  ${places.length?`<div class="row sugs">${places.map(x=>`<button class="chip sm" data-place="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+  ${t.person && t.person!==t.place?`<div class="note">🧾 Se guardará en notas: <b>${t.type==='deposit'?'Recibido de':'Pagado a'} ${esc(t.person)}</b></div>`:''}`:''}
+
+  <h2>Fecha</h2>
+  <div class="row">
+    ${dates.map(x=>`<button class="chip sm ${t.date===x?'on':''}" data-date="${x}">${x===today?'Hoy':x===yest?'Ayer':'Del comprobante'} · ${esc(fmtDate(x))}</button>`).join('')}
+    <label class="chip sm ${dates.includes(t.date)?'':'on'}">📅 <input type="date" id="date" value="${esc(t.date)}" max="${today}" style="background:none;border:0;outline:0;width:8.5em"></label>
+  </div>
+  ${tg?.MainButton?'':`<button class="fallbtn" id="fallsave">Guardar</button>`}
+  `;
+  updateMain();
+}
+
+function updateMain(){
+  const total = S.txs.reduce((a,x)=>a+(parseFloat(x.amount)||0),0);
+  const label = S.txs.length>1 ? `Guardar ${S.txs.length} movimientos · S/ ${total.toFixed(2)}` : `Guardar S/ ${total.toFixed(2)}`;
+  try{
+    tg.MainButton.setParams({ text: label, color: typeColor(tx().type), text_color:'#1a1b26', is_visible:true, is_active:!S.saving });
+    tg.SecondaryButton?.setParams({ text:'Descartar', is_visible:true, position:'left' });
+  }catch(e){}
+}
+
+function validate(){
+  for(const [i,t] of S.txs.entries()){
+    const n = parseFloat(String(t.amount).replace(',','.'));
+    if(!(n>0)) return [i,'Pon un monto mayor a 0'];
+    if(!t.sourceId) return [i,'Elige la cuenta'];
+    if(t.type==='transfer' && (!t.destId || String(t.destId)===String(t.sourceId))) return [i,'Elige una cuenta de destino distinta'];
+    if(t.type!=='transfer' && !t.category) return [i,'Elige una categoría'];
+    if(!t.date) return [i,'Elige la fecha'];
+  }
+  return null;
+}
+
+async function save(){
+  if(S.saving) return;
+  const bad = validate();
+  if(bad){ S.cur = bad[0]; render(); haptic('error'); try{ tg.showAlert(bad[1]) }catch(e){ alert(bad[1]) } return; }
+  S.saving = true; updateMain();
+  try{ tg.MainButton.showProgress() }catch(e){}
+  try{
+    const r = await call('save', { txs: S.txs.map(t=>({ ...t, amount:String(t.amount).replace(',','.') })) });
+    haptic('success');
+    try{ tg.MainButton.hide(); tg.SecondaryButton?.hide() }catch(e){}
+    $('#app').innerHTML = `<div class="center done"><div><b>✅</b><h1>¡Registrado!</h1><p>${esc(r.message||'')}</p></div></div>`;
+    setTimeout(()=>{ try{ tg.close() }catch(e){} }, 1400);
+  }catch(e){
+    S.saving = false; updateMain(); haptic('error');
+    try{ tg.MainButton.hideProgress(); tg.showAlert('No se pudo guardar: ' + e.message) }catch(_){ alert(e.message) }
+  }
+}
+
+function discard(){
+  const go = async ok => {
+    if(!ok) return;
+    try{ await call('discard'); haptic('warning'); tg.close() }catch(e){ tg.showAlert(e.message) }
+  };
+  try{ tg.showConfirm('¿Descartar este comprobante? No se guardará nada.', go) }catch(e){ go(confirm('¿Descartar?')) }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-acc],#thumb'); if(!b) return;
+  const t = tx(); if(!t) return;
+  if(b.id==='thumb'){ if(S.draft.img){ $('#zoom').innerHTML = `<img src="${S.draft.img}" alt="Comprobante">`; $('#zoom').classList.remove('hidden') } return }
+  if(b.id==='fallsave') return save();
+  if(b.dataset.tab){ S.cur = +b.dataset.tab; haptic('sel'); return render() }
+  if(b.dataset.type){ t.type = b.dataset.type; if(t.type==='deposit') t.category='Ingresos'; else if(t.category==='Ingresos') t.category=t.aiCategory!=='Ingresos'?t.aiCategory:''; haptic('sel'); return render() }
+  if(b.dataset.acc){ t[b.dataset.field] = b.dataset.acc; haptic('sel'); return render() }
+  if(b.dataset.cat){ t.category = b.dataset.cat; haptic('sel'); return render() }
+  if(b.dataset.desc){ t.description = b.dataset.desc; haptic('sel'); return render() }
+  if(b.dataset.place){ t.place = b.dataset.place; haptic('sel'); return render() }
+  if(b.dataset.date){ t.date = b.dataset.date; haptic('sel'); return render() }
+});
+document.addEventListener('input', e => {
+  const t = tx(); if(!t) return;
+  if(e.target.id==='amount'){ t.amount = e.target.value.replace(/[^0-9.,]/g,''); updateMain() }
+  if(e.target.id==='desc') t.description = e.target.value;
+  if(e.target.id==='place') t.place = e.target.value;
+});
+document.addEventListener('change', e => {
+  if(e.target.id==='date' && e.target.value){ tx().date = e.target.value; render() }
+  if(e.target.id==='place'||e.target.id==='desc') render();
+});
+document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target.tagName==='INPUT') e.target.blur() });
+$('#zoom').addEventListener('click', () => $('#zoom').classList.add('hidden'));
+
+async function boot(){
+  if(tg){
+    tg.ready(); tg.expand();
+    try{ tg.setHeaderColor('#1a1b26'); tg.setBackgroundColor('#1a1b26'); tg.setBottomBarColor?.('#16161e') }catch(e){}
+    try{ tg.disableVerticalSwipes?.() }catch(e){}
+    tg.MainButton.onClick(save);
+    tg.SecondaryButton?.onClick(discard);
+  }
+  if(!draftId) return fail('Sin comprobante', 'Abre esta pantalla desde el botón del bot.');
+  if(!tg?.initData) return fail('Ábrelo desde Telegram', 'Esta pantalla solo funciona dentro del bot.');
+  try{
+    const r = await call('get');
+    S.draft = r.draft; S.accounts = r.accounts||[]; S.categories = r.categories||[]; S.sug = r.suggestions||{};
+    S.txs = r.draft.txs.map(t => ({ ...t, aiCategory:t.category, aiDescription:t.description, destId:'' }));
+    render();
+  }catch(e){
+    fail(/expir|no existe|not found/i.test(e.message)?'Este comprobante ya no está':'No se pudo cargar', e.message);
+  }
+}
+boot();
+}
+</script>
+</body>
+</html>
